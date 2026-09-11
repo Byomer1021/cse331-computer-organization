@@ -1,0 +1,20 @@
+# Simulation output
+*.vvp
+*.vcd
+*.out
+
+# Assembled programs are generated from the .asm sources
+*.hex
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Tools that are not redistributed
+Mars4_5.jar
+oss-cad-suite/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
