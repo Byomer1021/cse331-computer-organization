@@ -77,6 +77,30 @@
         lw    $s3, 92($s0)         # read it back
         sw    $s3, 96($s0)         # [0x160] = 0x12345678
 
+# ---- bytes and halfwords ---------------------------------------------
+# Byte 0 is negative inside a positive halfword, byte 2 the other way
+# around, so a load that looks at the wrong sign bit gets caught.
+        li    $t0, 0x803412F2
+        sw    $t0, 192($s0)
+        lb    $t1, 192($s0)
+        sw    $t1, 116($s0)        # [0x174] = 0xFFFFFFF2
+        lb    $t1, 194($s0)
+        sw    $t1, 120($s0)        # [0x178] = 0x00000034
+        lbu   $t1, 195($s0)
+        sw    $t1, 124($s0)        # [0x17C] = 0x00000080
+        lh    $t1, 194($s0)
+        sw    $t1, 128($s0)        # [0x180] = 0xFFFF8034
+        lhu   $t1, 194($s0)
+        sw    $t1, 132($s0)        # [0x184] = 0x00008034
+        li    $t2, 0x11223344      # a store changes only its own bytes
+        li    $t3, 0xAABBCCDD
+        sw    $t2, 136($s0)
+        sb    $t3, 137($s0)        # [0x188] = 0x1122DD44
+        sw    $t2, 140($s0)
+        sh    $t3, 142($s0)        # [0x18C] = 0xCCDD3344
+        li    $t0, 10              # the branches below use these again
+        li    $t1, -3
+
 # ---- branches --------------------------------------------------------
 # Each branch that should be taken skips a "+100"; each that should not
 # be taken falls through to a "+1". A wrong decision is visible as a

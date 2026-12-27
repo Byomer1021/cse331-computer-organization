@@ -78,6 +78,54 @@ endmodule
 
 
 // ---------------------------------------------------------------------
+// Bytes and halfwords on their way to memory, little-endian.
+//
+// The value is repeated so that a copy of it stands at every place it
+// could go to, and byte_en picks the copy that counts.
+//
+//   size 00 byte, 01 halfword, 10 word
+// ---------------------------------------------------------------------
+module store_align (
+    input  wire        write,
+    input  wire [1:0]  size,
+    input  wire [1:0]  offset,
+    input  wire [31:0] data,
+    output wire [3:0]  byte_en,
+    output wire [31:0] wdata
+);
+    assign wdata = (size == 2'b00) ? {4{data[7:0]}}
+                 : (size == 2'b01) ? {2{data[15:0]}}
+                 :                   data;
+
+    assign byte_en = ~write          ? 4'b0000
+                   : (size == 2'b00) ? (4'b0001 << offset)
+                   : (size == 2'b01) ? (offset[1] ? 4'b1100 : 4'b0011)
+                   :                   4'b1111;
+endmodule
+
+
+// ---------------------------------------------------------------------
+// And back: pick the byte or the halfword out of the word and fill the
+// rest with its sign, or with zeros for lbu and lhu.
+// ---------------------------------------------------------------------
+module load_align (
+    input  wire [1:0]  size,
+    input  wire [1:0]  offset,
+    input  wire        zero_fill,
+    input  wire [31:0] word,
+    output wire [31:0] y
+);
+    wire [15:0] half  = offset[1] ? word[31:16] : word[15:0];
+    wire [7:0]  octet = offset[0] ? half[15:8]  : half[7:0];
+    wire        fill  = ~zero_fill & ((size == 2'b00) ? octet[7] : half[15]);
+
+    assign y = (size == 2'b00) ? {{24{fill}}, octet}
+             : (size == 2'b01) ? {{16{fill}}, half}
+             :                   word;
+endmodule
+
+
+// ---------------------------------------------------------------------
 // Program counter.
 //
 // Synchronous, ACTIVE-HIGH reset, documented here and in the README.

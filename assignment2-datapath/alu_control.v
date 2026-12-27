@@ -27,7 +27,8 @@ module alu_control(
     input  wire [1:0] alu_op,
     input  wire [5:0] funct,
     input  wire [5:0] opcode,       // added; see the note above
-    output wire [3:0] alu_control
+    output wire [3:0] alu_control,
+    output wire       known         // 0 for an R-type funct not listed above
 );
     wire n_aluop1, n_aluop0;
     wire op_addi, op_slti, op_rtype, op_bitwise;
@@ -92,6 +93,8 @@ module alu_control(
     or u_sor (sel_or,  r_or,  i_or);
     or u_sxor(sel_xor, r_xor, i_xor);
     or u_sslt(sel_slt, op_slti, r_slt);
+
+    or u_known(known, sel_add, sel_sub, sel_and, sel_or, sel_xor, sel_slt);
 
     // ---- encode -----------------------------------------------------
     //   AND 0000   OR 0001   ADD 0010   XOR 0011   SUB 0110   SLT 0111

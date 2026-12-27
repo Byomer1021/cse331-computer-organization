@@ -78,7 +78,10 @@ endmodule
 
 
 // ---------------------------------------------------------------------
-// Data memory: asynchronous read, synchronous write, word-aligned.
+// Data memory: asynchronous read, synchronous write, four bytes wide.
+//
+// It always reads the whole word. A store says which of the four bytes
+// it means, and the others keep their value.
 //
 // Asynchronous read is what single-cycle requires: the load has to
 // deliver its data in the same cycle it is issued. An FPGA block RAM
@@ -91,7 +94,7 @@ module dmem #(
 )(
     input  wire        clk,
     input  wire        mem_read,
-    input  wire        mem_write,
+    input  wire [3:0]  byte_en,
     input  wire [31:0] addr,
     input  wire [31:0] wd,
     output wire [31:0] rd
@@ -109,8 +112,12 @@ module dmem #(
     assign rd = (mem_read && word_index < WORDS) ? mem[word_index] : 32'h0000_0000;
 
     always @(posedge clk) begin
-        if (mem_write && word_index < WORDS)
-            mem[word_index] <= wd;
+        if (word_index < WORDS) begin
+            if (byte_en[0]) mem[word_index][7:0]   <= wd[7:0];
+            if (byte_en[1]) mem[word_index][15:8]  <= wd[15:8];
+            if (byte_en[2]) mem[word_index][23:16] <= wd[23:16];
+            if (byte_en[3]) mem[word_index][31:24] <= wd[31:24];
+        end
     end
 endmodule
 

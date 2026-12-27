@@ -1,0 +1,76 @@
+{
+ "seeds": 9,
+ "designs": {
+  "adder": {
+   "LUT": 134,
+   "FF": 0,
+   "RAM": 0,
+   "block": 0,
+   "DSP": 0,
+   "MHz": 83.1,
+   "slowest": 80.5,
+   "fastest": 86.4
+  },
+  "adder+": {
+   "LUT": 34,
+   "FF": 0,
+   "RAM": 0,
+   "block": 0,
+   "DSP": 0,
+   "MHz": 270.1,
+   "slowest": 269.6,
+   "fastest": 278.2
+  },
+  "datapath": {
+   "LUT": 2373,
+   "FF": 992,
+   "RAM": 0,
+   "block": 0,
+   "DSP": 0,
+   "MHz": 45.0,
+   "slowest": 43.2,
+   "fastest": 47.4
+  },
+  "core": {
+   "LUT": 4284,
+   "FF": 1026,
+   "RAM": 0,
+   "block": 0,
+   "DSP": 0,
+   "MHz": 47.7,
+   "slowest": 46.6,
+   "fastest": 49.8
+  },
+  "processor": {
+   "LUT": 6071,
+   "FF": 1056,
+   "RAM": 512,
+   "block": 1,
+   "DSP": 0,
+   "MHz": 26.1,
+   "slowest": 25.2,
+   "fastest": 26.9,
+   "load is slowest": 9
+  },
+  "multiplier": {
+   "LUT": 123,
+   "FF": 106,
+   "RAM": 0,
+   "block": 0,
+   "DSP": 0,
+   "MHz": 203.5,
+   "slowest": 196.0,
+   "fastest": 210.0
+  },
+  "multiplier*": {
+   "LUT": 106,
+   "FF": 0,
+   "RAM": 0,
+   "block": 0,
+   "DSP": 4,
+   "MHz": 83.6,
+   "slowest": 77.5,
+   "fastest": 85.4
+  }
+ }
+}

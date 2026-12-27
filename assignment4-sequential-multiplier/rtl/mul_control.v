@@ -83,11 +83,16 @@ module mul_control (
             IDLE: begin
                 // busy stays low here, which is what makes a new start
                 // acceptable only between operations.
+                //
+                // The operands are taken together with start. They used
+                // to be taken one cycle later, in LOAD, so a caller that
+                // held them only for the length of the pulse got the
+                // product of something else.
+                ld_operands = start;
+                clr_product = start;
             end
 
             LOAD: begin
-                ld_operands = 1'b1;
-                clr_product = 1'b1;
                 cnt_load    = 1'b1;
                 busy        = 1'b1;
             end

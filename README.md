@@ -1,217 +1,232 @@
-# CSE 331 — Computer Organization
+# CSE 331, Computer Organization
 
 Four assignments from the Computer Organization course at Gebze Technical
-University: one MIPS assembly program, and three hardware designs in Verilog that
-end with a processor capable of running it.
+University. One is a program in MIPS assembly. The other three are hardware in
+Verilog and end with a processor that runs this program, unchanged.
 
-Every testbench is self-checking and every suite runs from one command.
+| | Assignment | How it is checked |
+|---|---|---|
+| 1 | [Text analyzer](assignment1-text-analyzer/), MIPS assembly | 9 lines of text under MARS |
+| 2 | [Datapath](assignment2-datapath/) made of gates, 11 instructions | 49 checks, and a proof |
+| 3 | [Single-cycle processor](assignment3-single-cycle-cpu/), 43 instructions | 65 checks, the same programs on MARS, and a proof |
+| 4 | [Sequential multiplier](assignment4-sequential-multiplier/), 32 x 32 bits | 282 checks, all pairs of 8-bit numbers, and a proof |
+
+One command runs all of it:
 
 ```console
-$ python run_all_tests.py --mars Mars4_5.jar --iverilog /path/to/oss-cad-suite/bin
+$ python run_all_tests.py --mars Mars4_5.jar --tools path/to/oss-cad-suite/bin
 ...
-  SUMMARY
-  PASS  Assignment 1 -- text analyzer (MARS)
-  PASS  Assignment 2 -- structural single-cycle datapath
-  PASS  Assignment 3 -- CPU, one instruction class at a time
-  PASS  Assignment 3 -- the assignment 1 program, on this CPU
-  PASS  Assignment 4 -- sequential multiplier
+  PASS  Assignment 1 -- text analyzer (MARS)                       9 lines of text
+  PASS  Assignment 2 -- structural single-cycle datapath           49 checks
+  PASS  Assignment 3 -- CPU, one instruction class at a time       35 checks
+  PASS  Assignment 3 -- the assignment 1 algorithm, on this CPU    30 checks
+  PASS  Assignment 3 -- the same programs here and on MARS         100 random programs
+  PASS  Assignment 4 -- sequential multiplier                      282 checks
+  PASS  Assignment 4 -- every pair of 8-bit operands               65,536 pairs of operands
+  PASS  Assignments 2, 3 and 4 -- proofs                           3 proofs
 ```
 
-**370 checks, all passing.**
+## What was wrong in the first version
 
-| | Assignment | Checks |
-|---|---|---|
-| 1 | [Text analyzer](assignment1-text-analyzer/) — MIPS assembly, MARS | 9 |
-| 2 | [Single-cycle datapath](assignment2-datapath/) — structural Verilog, gates only | 23 |
-| 3 | [Single-cycle CPU](assignment3-single-cycle-cpu/) — full MIPS32 integer core | 28 + 30 |
-| 4 | [Sequential multiplier](assignment4-sequential-multiplier/) — FSMD, shift-and-add | 280 |
+The first version of this repository had 370 checks and all of them passed. The
+designs still had three defects:
 
----
+| Where | What happened |
+|---|---|
+| Datapath | `andi`, `ori` and `xori` extended the sign of the immediate, as the diagram in the brief has it. `ori $1, $0, 0x8001` gave `0xFFFF8001`. MIPS32 fills with zeros. |
+| Datapath and processor | An R-type instruction that they do not have still wrote a register. The datapath answered `nor` with `rs & rt`, the processor answered `movz` with `rs + rt`. |
+| Multiplier | The operands were read one cycle after `start`. Whoever held them only during the pulse got the product of something else. |
 
-## How the four fit together
+All three are fixed. A test only covers what its author thought of, so the
+second version asks in three other ways as well.
 
-They are not one codebase that grows. Assignments 2 and 3 build the same kind of
-machine at deliberately different levels, and the briefs are explicit about it:
+## Checked against MARS
 
-|  | Assignment 2 | Assignment 3 |
-|---|---|---|
-| Scope | Datapath only — no PC, no memory; the instruction is an input | Whole processor — fetch, memory, branches, jumps |
-| Instructions | 6 R-type, 5 I-type, all ALU | Every integer instruction: shifts, `sltu`, `lui`, six branches, `jal`/`jalr`, `lw`/`sw` |
-| Style | **`assign` forbidden.** A ripple-carry adder built from 32 gate-level full adders | **`assign` preferred.** The same adder is `assign y = a + b;` |
+MARS is the simulator of the course and was written by other people.
+[`against_mars.py`](assignment3-single-cycle-cpu/tb/against_mars.py) gives MARS
+and the processor the same machine code and compares the results.
 
-So assignment 2's gate-level ALU is not reused in assignment 3 — that would be
-writing the second one against its own brief. What they share is the
-architecture, not the code.
+- **The assignment 1 program, word for word.** 165 lines of text go in, among
+  them lines that are longer than the buffer. The 27,016 characters on the
+  screen are identical. The processor needs 1,317,917 instructions for it. In
+  the first version this was not possible, because `lb` and `syscall` were
+  missing.
+- **Random programs.** Each one mixes all the instructions, with loops, calls
+  and branches in both directions. At the end every register, every word of the
+  data memory and the number of executed instructions have to agree. That was
+  the case for 300 out of 300. The normal test run uses the first 100.
 
-**The one real link runs the other way.** Assignment 1 is a MIPS program;
-assignment 3 is a MIPS processor. So the processor runs the program:
+## Proven for every input
 
-```console
-=== the assignment 1 algorithm, on the assignment 3 CPU ===
-
-  "Hello World 123"
-        characters   15
-        vowels       3
-        consonants   7
-        digits       3
-        spaces       2
-```
-
-Those are the numbers the assignment 1 brief gives for that input, and the
-numbers MARS prints for the assembly version. Not the same source — assignment 1
-uses `lb` and `syscall`, and this CPU implements neither — but the same
-algorithm, with the string stored one character per word and the counts left in
-memory for the testbench. Every expected value in that testbench was produced by
-running the MARS version on the same string, not by counting by hand.
-
----
-
-## Assignment 1 — Text analyzer
-
-MIPS assembly for MARS. Reads a line, counts characters, vowels, consonants,
-digits and spaces, and prints the line in upper case. Loops until an empty line.
-
-Each counter is its own function called with `jal`. `countVowels` and
-`countConsonants` both call `isVowel`, so they build a stack frame and save
-`$ra` — a leaf function may keep the return address in the register, a non-leaf
-one may not.
-
-```console
-$ java -jar Mars4_5.jar nc text_analyzer.asm
-Enter text: Hello World 123
-Characters: 15
-Vowels: 3
-Consonants: 7
-Digits: 3
-Spaces: 2
-Uppercase: HELLO WORLD 123
-```
-
-[`run_tests.py`](assignment1-text-analyzer/run_tests.py) drives MARS over nine
-inputs and compares every count against a reference computed in Python.
-
-**Where the brief contradicts itself:** it asks for a line "up to 500
-characters" and a buffer of `.space 200`. 500 characters do not fit in 200
-bytes. The buffer is 501 bytes, because a buffer that cannot hold the input it
-is specified to read is a defect rather than a style choice. Noted in the source
-at the point of the decision.
-
----
-
-## Assignment 2 — Single-cycle datapath, structurally
-
-No `assign` for logic, no `+`, no `?:`, no concatenation for sign extension.
-A 32-bit adder is 32 full adders chained by their carries; a 32-bit mux is 32
-one-bit muxes; sign extension is sixteen buffers fanning out from bit 15.
-
-Signed `slt` is the part worth reading. Subtracting and testing the sign bit is
-wrong when the subtraction overflows, so the comparison is
-`sign XOR overflow` — [`slt32.v`](assignment2-datapath/slt32.v) builds that from
-gates, and the testbench checks the cases where the naive version differs.
-
-**Where the brief cannot be implemented as written:** its ALU-control table
-gives `ALUOp=11` to `ANDI`, `ORI` and `XORI` together and says to tell them
-apart from `funct`. There is no `funct` in an I-type instruction — those six
-bits are the bottom of the immediate, so `andi $1,$2,0xFF` and `ori $1,$2,0xFF`
-are identical there. `alu_control` takes the opcode as a third input instead,
-which keeps the brief's ALUOp table intact; the alternative was a wider ALUOp
-that changes the control unit too. The reasoning is in
-[`alu_control.v`](assignment2-datapath/alu_control.v).
-
----
-
-## Assignment 3 — Single-cycle MIPS32 CPU
-
-Every integer instruction from the course: `add addu sub subu addi addiu`,
-`and or xor nor andi ori xori`, `sll srl sra sllv srlv srav`,
-`slt sltu slti sltiu`, `lui`, `beq bne bltz bgez blez bgtz`, `j jal jr jalr`,
-`lw sw`. One instruction per clock. Behavioural code only where there is state:
-PC, register file, instruction memory, data memory.
-
-Documented choices: synchronous active-high reset, little-endian, **no branch
-delay slot**, and `add`/`sub` that wrap instead of trapping on overflow because
-there is no exception mechanism to trap into.
-
-Test programs are written in assembly and built by
-[`tools/assemble.py`](assignment3-single-cycle-cpu/tools/assemble.py), a small
-MIPS assembler covering exactly this instruction set. Hand-written hex was the
-alternative, and a mistyped nibble there looks exactly like a CPU bug — the same
-wrong answer, arriving from the other side of the fence.
-
-### The bug the testbench found
-
-`sra` and `srav` returned `0x08000000` where `0xF8000000` was expected: an
-arithmetic right shift behaving as a logical one. The shifter did use
-`$signed(a) >>> shamt`, which is the usual advice. It was still wrong, because
-signedness in Verilog is a property of the whole expression:
+[`proofs/`](proofs/) contains a second description of the datapath and of the
+processor. It has no control signals and no ALU, just one line per instruction
+that says what changes:
 
 ```verilog
-// wrong -- the other arms are unsigned, so the result type is unsigned
-// and the $signed() is coerced straight back
+6'h07: begin dest = rd_n; value = rt_s >>> rs[4:0]; end  // srav
+```
+
+Yosys turns the design and this description into logic, and a solver looks for
+an instruction word, register values and a PC for which one step of the two
+ends differently. There is none. Every 32-bit word is included, also those that
+are not instructions.
+
+The multiplier needs 35 cycles for one product, so its proof goes by induction:
+what holds in one cycle holds in the next. All three proofs together take about
+half a minute on a laptop.
+
+What the proofs do not cover:
+
+- The memories of the processor. They are outside of it, and only the tests and
+  the comparison with MARS go through them.
+- A misunderstanding of MIPS that is in the design and in the description alike.
+  The comparison with MARS is there for that.
+- That adding up shifted copies gives `x * y`. The proof says that the
+  multiplier computes exactly this sum. The sum itself is compared with
+  Verilog's `*` for all pairs of 8-bit numbers.
+
+## Does a check notice a mistake?
+
+A check that never fails says nothing. [`mistakes.py`](proofs/mistakes.py)
+plants 32 mistakes into the designs, one at a time, and records who notices.
+They are small ones that a person could make, and the three defects from above
+are among them.
+
+| | Noticed |
+|---|---|
+| Tests of the first version | 7 of 32 |
+| Tests of today | 18 of 32 |
+| 20 random programs, compared with MARS | 16 of the 21 in the processor |
+| Proofs | 32 of 32 |
+
+Random programs cannot see everything either. They are short, so the upper four
+bits of a jump target are always zero, and they contain no unknown instructions,
+because MARS would not assemble them.
+
+The whole list, with who noticed what, is in [`noticed.json`](proofs/noticed.json).
+The tests of the first version still run with `--tests-from b154b56`.
+
+## On an FPGA
+
+[`fpga/measure.py`](fpga/measure.py) puts each design on a Lattice ECP5 (25F,
+speed grade 6) with Yosys and nextpnr. The clock is what nextpnr calculates from
+the delays of the chip, as the median of 9 placements with the slowest and the
+fastest behind it. **Nothing here has run on a real board**, and the course uses
+Quartus, which was not tried.
+
+| | LUT | Flip-flops | Also | MHz | Slowest to fastest |
+|---|---:|---:|---|---:|---|
+| 32-bit adder out of 32 full adders | 134 | 0 |  | 83.1 | 80.5 to 86.4 |
+| the same written as `a + b` | 34 | 0 |  | 270.1 | 269.6 to 278.2 |
+| Assignment 2, the datapath | 2,373 | 992 |  | 45.0 | 43.2 to 47.4 |
+| Assignment 3, the processor without memories | 4,284 | 1,026 |  | 47.7 | 46.6 to 49.8 |
+| the same with a 1 KB program and 4 KB of data | 6,071 | 1,056 | 512 RAM cells, 1 block RAM | 26.1 | 25.2 to 26.9 |
+| Assignment 4, the multiplier | 123 | 106 |  | 203.5 | 196.0 to 210.0 |
+| `a * b` in one cycle, in DSP blocks | 106 | 0 | 4 DSP blocks | 83.6 | 77.5 to 85.4 |
+
+- **What "gates only" costs.** The adder made of 32 full adders is 3.9 times
+  larger and 3.3 times slower than `a + b`. The FPGA has fast wires for
+  carries, and Yosys uses them only if it can see an addition.
+- **What one cycle per instruction costs.** The clock has to wait for the slowest
+  instruction, which is a load. It goes through the program memory, the
+  registers, the ALU, the data memory and back to a register. That was the
+  slowest path in 9 of 9 placements, and it is why the memories cost almost half
+  of the clock.
+- **What a sequential multiplier is for.** It takes 35 cycles at 203.5 MHz, so
+  172 ns per product. Four DSP blocks do it in one cycle of 12 ns.
+  The sequential one needs no DSP block at all and allows a much faster clock for
+  everything around it.
+
+## The four assignments
+
+They are not one project that grows. Assignments 2 and 3 build the same kind of
+machine at two different levels, because the briefs ask for it:
+
+| | Assignment 2 | Assignment 3 |
+|---|---|---|
+| Scope | Datapath only. The instruction is an input | Whole processor with fetch, memory, branches and jumps |
+| Style | `assign` is forbidden. An adder is 32 full adders | `assign` is preferred. The same adder is `a + b` |
+
+### 1. Text analyzer
+
+Reads a line, counts characters, vowels, consonants, digits and spaces, and
+prints the line in upper case, until an empty line comes. Each counter is a
+function of its own. The two that call `isVowel` have to save `$ra` on the stack.
+
+The brief contradicts itself here. It asks for lines of up to 500 characters and
+for a buffer of 200 bytes. The buffer has 501, because one that cannot hold its
+input is a defect.
+
+### 2. Datapath
+
+Everything but the register file is made of `and`, `or`, `xor`, `not` and `buf`.
+A 32-bit multiplexer is 32 small ones, and the upper half of an immediate is
+sixteen buffers with the same input.
+
+Signed `slt` is the part worth reading. Subtracting and looking at the sign bit
+goes wrong when the subtraction overflows, so
+[`slt32.v`](assignment2-datapath/slt32.v) also looks at the overflow.
+
+One part of this brief cannot be built as written. Its table gives `andi`, `ori`
+and `xori` the same `ALUOp` and says that `funct` tells them apart, but these
+instructions have no `funct`. Those bits belong to the immediate. So
+[`alu_control.v`](assignment2-datapath/alu_control.v) gets the opcode as well.
+
+### 3. Processor
+
+43 instructions, one per clock cycle: arithmetic, logic, shifts, comparisons,
+six branches, four jumps, loads and stores of words, halfwords and bytes, and
+`syscall`. Its own [README](assignment3-single-cycle-cpu/) has the list and the
+places where it differs from real MIPS.
+
+The tests of the first version did find one bug that is easy to overlook. `sra`
+returned `0x08000000` instead of `0xF8000000`, although the code said
+`$signed(a) >>> shamt`:
+
+```verilog
+// wrong: the other arms are unsigned, and that makes the whole expression unsigned
 assign y = (mode == 2'b00) ? (a << shamt)
          : (mode == 2'b01) ? (a >> shamt)
          : (mode == 2'b10) ? ($signed(a) >>> shamt)
          : a;
 ```
 
-Computing the arithmetic shift in its own continuous assignment gives it a
-self-contained signed context. Two tests failed; nothing else in the design
-changed.
+In an `assign` of its own the shift stays signed.
 
----
+### 4. Multiplier
 
-## Assignment 4 — Sequential multiplier
+Unsigned, with N bits per operand and 32 by default. It looks at one bit of the
+multiplier per cycle, adds and shifts. Control and datapath are separate
+modules, and the control has exactly three `always` blocks, as the brief asks.
 
-Unsigned N×N → 2N by shift-and-add, parameterised with N defaulting to 32.
-Control and datapath are separate modules, and the control unit uses exactly
-three `always` blocks — state register, next-state logic, output logic.
-
-The accumulator add is computed to N+1 bits so the carry is shifted in rather
-than dropped. `0xFFFFFFFF * 0xFFFFFFFF` is in the directed tests for that
-reason: it is the case a dropped carry gets wrong.
-
-280 checks: directed corners, 200 random pairs against Verilog's own multiply, a
-small exhaustive sweep, and the two handshake rules — a `start` pulse arriving
-while `busy` is high must not disturb the operation in flight, and `done` must be
-one cycle wide rather than a level.
-
----
+The addition is one bit wider than its operands, so its carry is not lost.
+`start` is ignored while a multiplication is going on, and `done` is high for
+one cycle.
 
 ## Running it
 
-Two tools, neither redistributed here:
+You need Python and two tools that are not part of this repository:
 
-- **MARS 4.5** (`Mars4_5.jar`) for assignment 1. Any Java 17 runtime works.
-- **Icarus Verilog** (`iverilog`, `vvp`) for assignments 2–4. The
-  [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) ships both and
-  needs no installation — extract it and point `--iverilog` at its `bin`.
-
-Both are found automatically when they are on `PATH`:
-
-```console
-$ python run_all_tests.py
-```
-
-Or one suite at a time:
+- The [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build), which
+  contains Icarus Verilog, Yosys, the solvers and nextpnr. There is nothing to
+  install, unpacking is enough. The results here are from the version of
+  26 December 2026.
+- [MARS 4.5](https://github.com/dpetersanderson/MARS/releases/tag/v.4.5.1) and
+  Java 17 or later.
 
 ```console
-$ cd assignment3-single-cycle-cpu
-$ python tools/assemble.py programs/arith.asm programs/arith.hex
-$ iverilog -g2012 -o tb.vvp rtl/*.v tb/tb_arith.v && vvp tb.vvp
+$ python run_all_tests.py --mars Mars4_5.jar --tools path/to/oss-cad-suite/bin
+$ python proofs/prove.py processor --tools ...            # one proof
+$ python proofs/mistakes.py --mars Mars4_5.jar --tools ...   # planted mistakes
+$ python fpga/measure.py --tools ...                      # sizes and clocks
 ```
 
-`iverilog` warns that `$readmemh` did not fill the whole instruction memory.
-That is expected: the programs are shorter than the array, and the rest is
-already initialised to zero.
+If they are on `PATH`, `--tools` is not needed. Without MARS or Yosys the parts
+that need them are skipped, and the summary says so.
 
-Quartus is the synthesis target named by the briefs for assignments 3 and 4. The
-designs are written to be synthesisable, but **no synthesis or timing results
-are reported here, because none were measured.** The one place a real FPGA would
-force a change is documented in
-[`memories.v`](assignment3-single-cycle-cpu/rtl/memories.v): the data memory
-reads asynchronously, which is what single-cycle execution needs and what a
-block RAM does not do.
+The same commands run on GitHub for every change, except that the FPGA script
+only places two small designs once.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

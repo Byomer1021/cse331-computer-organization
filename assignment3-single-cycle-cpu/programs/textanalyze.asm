@@ -1,11 +1,12 @@
 # The text analyzer from assignment 1, running on the processor from
 # assignment 3.
 #
-# Not the same source: that program uses lb to walk a byte string and
-# syscall to talk to the user, and this CPU implements neither. The
-# algorithm is identical -- fold to lower case, classify, count -- but
-# the string is stored one character per word and the answers are left
-# in memory for the testbench to read instead of printed.
+# Not the same source. The algorithm is identical -- fold to lower case,
+# classify, count -- but the string is stored one character per word and
+# the answers are left in memory for the testbench to read instead of
+# printed. It dates from the first version of the processor, which had
+# neither lb nor syscall. Now the original runs too, word for word:
+# tb/against_mars.py does that.
 #
 #   input   NUL-terminated string, one character per word, from 0x200
 #   output  0x300 characters   0x304 vowels   0x308 consonants
