@@ -223,6 +223,11 @@ def name_of(word):
 #  The two machines
 # ---------------------------------------------------------------------
 
+# The first time Java runs for a user on Linux it reports on stderr that it
+# made a folder for settings. That is not an error of MARS.
+JAVA_NOTE = re.compile(r"^.* java\.util\.prefs\..*\r?\n(INFO|WARNING): .*$", re.M)
+
+
 class Machines:
     """MARS on one side, the processor in `rtl` on the other."""
 
@@ -241,8 +246,11 @@ class Machines:
         run = subprocess.run(
             ["java", "-jar", str(self.mars), "nc", "mc", "CompactTextAtZero", *options],
             cwd=self.folder, input=feed.encode("ascii"), capture_output=True, timeout=300)
-        if run.stderr.strip():
-            raise RuntimeError(f"MARS on {asm}: {run.stderr.decode(errors='replace')[:500]}")
+        errors = JAVA_NOTE.sub("", run.stderr.decode(errors="replace")).strip()
+        if b"Processing terminated due to errors." in run.stdout:   # it does not use stderr for these
+            errors = run.stdout.decode(errors="replace").strip()
+        if errors:
+            raise RuntimeError(f"MARS on {asm}: {errors[:500]}")
         return run.stdout
 
     def on_cpu(self, name, *extra):
