@@ -10,7 +10,8 @@
 //   [25:21] rs |
 //   [20:16] rt |     RegDst mux picks rt or rd as the write address
 //   [15:11] rd |
-//   [15:0]  imm|     sign_extender widens the immediate
+//   [15:0]  imm|     sign_extender widens the immediate, with zeros for
+//              |     andi, ori and xori
 //   [5:0]   funct
 //              v
 //        register_file --> read_data1, read_data2
@@ -38,7 +39,7 @@ module mips_single_cycle_datapath(
     wire [15:0] immediate = instruction[15:0];
 
     // ---- control ----------------------------------------------------
-    wire       reg_dst, alu_src, reg_write;
+    wire       reg_dst, alu_src, reg_write, imm_signed, alu_known;
     wire [1:0] alu_op;
     wire [3:0] alu_ctrl;
 
@@ -47,6 +48,7 @@ module mips_single_cycle_datapath(
         .reg_dst  (reg_dst),
         .alu_src  (alu_src),
         .reg_write(reg_write),
+        .imm_signed(imm_signed),
         .alu_op   (alu_op)
     );
 
@@ -54,8 +56,14 @@ module mips_single_cycle_datapath(
         .alu_op     (alu_op),
         .funct      (funct),
         .opcode     (opcode),
-        .alu_control(alu_ctrl)
+        .alu_control(alu_ctrl),
+        .known      (alu_known)
     );
+
+    // Without the second input, an R-type instruction that is not one of
+    // the six would write rs AND rt to rd. The first version did that.
+    wire write_enable;
+    and u_we(write_enable, reg_write, alu_known);
 
     // ---- write address: rt for I-type, rd for R-type -----------------
     wire [4:0] write_reg;
@@ -73,7 +81,7 @@ module mips_single_cycle_datapath(
     register_file u_rf(
         .clk       (clk),
         .reset     (reset),
-        .reg_write (reg_write),
+        .reg_write (write_enable),
         .read_reg1 (rs),
         .read_reg2 (rt),
         .write_reg (write_reg),
@@ -87,6 +95,7 @@ module mips_single_cycle_datapath(
 
     sign_extender u_se(
         .immediate_in (immediate),
+        .is_signed    (imm_signed),
         .immediate_out(imm_ext)
     );
 

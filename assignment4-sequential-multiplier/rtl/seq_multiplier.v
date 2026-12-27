@@ -3,15 +3,16 @@
 // Control and datapath are separate modules; this level is wiring.
 //
 // Handshake
-//   start        one-cycle pulse, looked at only while busy is low
+//   start        one-cycle pulse, looked at only while busy is low. The
+//                operands are read in that same cycle and may change after
 //   busy         high from the cycle after start until done
 //   done         one-cycle pulse; product is valid in that cycle and
 //                stays valid until the next operation starts
 //
 // Reset is synchronous and ACTIVE HIGH.
 //
-// Latency is N + 3 cycles: one to leave IDLE, one for LOAD, N for the
-// iterations, one for DONE.
+// Latency is N + 3 cycles: one to leave IDLE and take the operands, one
+// for LOAD, N for the iterations, one for DONE.
 
 `timescale 1ns/1ps
 `default_nettype none

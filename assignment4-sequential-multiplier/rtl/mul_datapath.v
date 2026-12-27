@@ -68,9 +68,9 @@ module mul_datapath #(
             if (ld_operands)
                 multiplicand <= multiplicand_in;
 
-            // clr_product and ld_operands both fire in LOAD: the product
-            // register is seeded with the multiplier in its lower half,
-            // which is the clear and the load in one move.
+            // clr_product and ld_operands both fire with an accepted
+            // start: the product register is seeded with the multiplier in
+            // its lower half, which is the clear and the load in one move.
             if (clr_product)
                 product <= {{N{1'b0}}, multiplier_in};
             else if (shift_enable)

@@ -1,0 +1,226 @@
+[
+ {
+  "design": "datapath",
+  "mistake": "slt looks only at the sign of a - b",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "datapath",
+  "mistake": "slt misses one of the two overflows",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "datapath",
+  "mistake": "andi, ori and xori extend the sign",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "datapath",
+  "mistake": "an unknown R-type instruction writes a register",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "datapath",
+  "mistake": "the carry stops after bit 23",
+  "tests": true,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "datapath",
+  "mistake": "writing $0 changes it",
+  "tests": true,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "slt looks only at the sign of a - b",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "sltu ignores the top bit",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "sltiu fills with zeros",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "xori extends the sign",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "sra fills with zeros",
+  "tests": true,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "sllv, srlv and srav use four bits of the amount",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "lui leaves the immediate in the lower half",
+  "tests": true,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "blez does not jump on zero",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "bgtz jumps on zero",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "bgez does not jump on zero",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "a branch does not know the way back",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "jalr always writes $31",
+  "tests": true,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "a jump forgets the top four bits of the address",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "a jump takes them from pc instead of pc + 4",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "lbu and lhu extend the sign",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "lb looks at the sign of the halfword",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "sh always writes the lower half",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "sb puts the byte only in the lowest place",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "writing $0 changes it",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "an unknown R-type instruction writes a register",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "processor",
+  "mistake": "an unknown branch jumps like beq",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "multiplier",
+  "mistake": "the carry of the addition is lost",
+  "tests": true,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "multiplier",
+  "mistake": "one round too many",
+  "tests": true,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "multiplier",
+  "mistake": "the operands are read a cycle late",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "multiplier",
+  "mistake": "start is also accepted with done",
+  "tests": false,
+  "random": null,
+  "proof": true
+ },
+ {
+  "design": "multiplier",
+  "mistake": "a reset is ignored while it works",
+  "tests": false,
+  "random": null,
+  "proof": true
+ }
+]

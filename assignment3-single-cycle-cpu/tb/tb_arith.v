@@ -130,6 +130,16 @@ module tb_arith;
         check(32'h160, 32'h12345678,   "lw    reads back what sw wrote");
 
         $display("");
+        $display("=== bytes and halfwords ===");
+        check(32'h174, 32'hFFFFFFF2,   "lb    negative byte");
+        check(32'h178, 32'h00000034,   "lb    positive byte");
+        check(32'h17C, 32'h00000080,   "lbu   no sign");
+        check(32'h180, 32'hFFFF8034,   "lh    upper half, negative");
+        check(32'h184, 32'h00008034,   "lhu   no sign");
+        check(32'h188, 32'h1122DD44,   "sb    byte 1 only");
+        check(32'h18C, 32'hCCDD3344,   "sh    upper half only");
+
+        $display("");
         $display("=== control flow ===");
         check(32'h164, 32'd6,          "six branches, all correct");
         check(32'h168, 32'd12,         "j, jal and jr");

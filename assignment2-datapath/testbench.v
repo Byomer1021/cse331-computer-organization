@@ -20,6 +20,8 @@ module testbench;
 
     integer passes = 0;
     integer fails  = 0;
+    integer i;
+    reg [31:0] big;
 
     mips_single_cycle_datapath uut(
         .clk        (clk),
@@ -72,6 +74,16 @@ module testbench;
                 passes = passes + 1;
             end
             @(posedge clk);                     // commit the write
+        end
+    endtask
+
+    // ---- an instruction whose result does not matter -----------------
+    task skip;
+        input [31:0] instr;
+        begin
+            @(negedge clk);
+            instruction = instr;
+            @(posedge clk);
         end
     endtask
 
@@ -137,12 +149,41 @@ module testbench;
         exec(rtype(5'd0, 5'd0, 5'd20, 6'b100000), 32'd0, "add  $20, $0, $0  ($0 still 0)");
 
         $display("");
-        $display("=== overflow boundary for SLT ===");
-        // $21 = 0x7FFFFFFF built as 0x7FFF0000 | 0xFFFF would need lui;
-        // instead check the documented case with what we can build:
-        // -5 - (-5) = 0, and slt(-5,-5) = 0.
+        $display("=== equal operands ===");
         exec(rtype(5'd3, 5'd3, 5'd21, 6'b101010), 32'd0, "slt  $21, $3, $3  (-5 < -5)");
         exec(rtype(5'd3, 5'd3, 5'd22, 6'b100010), 32'd0, "sub  $22, $3, $3  (-5 - -5)");
+
+        $display("");
+        $display("=== SLT where the subtraction overflows ===");
+        // There is no lui here, so double 0x7FFF sixteen times to get a
+        // large number and subtract it from zero to get a small one.
+        // Their difference does not fit in 32 bits, and its sign bit alone
+        // would give the wrong answer both ways round.
+        exec(itype(6'b001000, 5'd0, 5'd23, 16'h7FFF), 32'h00007FFF, "addi $23, $0, 0x7FFF");
+        big = 32'h00007FFF;
+        for (i = 0; i < 16; i = i + 1) begin
+            big = big + big;
+            exec(rtype(5'd23, 5'd23, 5'd23, 6'b100000), big, "add  $23, $23, $23");
+        end
+        exec(rtype(5'd0, 5'd23, 5'd24, 6'b100010), 32'h80010000, "sub  $24, $0, $23");
+        exec(rtype(5'd23, 5'd24, 5'd25, 6'b101010), 32'd0, "slt  $25, $23, $24 (big < small)");
+        exec(rtype(5'd24, 5'd23, 5'd25, 6'b101010), 32'd1, "slt  $25, $24, $23 (small < big)");
+
+        $display("");
+        $display("=== immediates with the top bit set ===");
+        // addi and slti extend the sign, the bitwise ones fill with zeros.
+        exec(itype(6'b001101, 5'd0, 5'd26, 16'h8001), 32'h00008001, "ori  $26, $0, 0x8001");
+        exec(itype(6'b001110, 5'd3, 5'd26, 16'hFFFF), 32'hFFFF0004, "xori $26, $3, 0xFFFF");
+        exec(itype(6'b001100, 5'd3, 5'd26, 16'hFFFF), 32'h0000FFFB, "andi $26, $3, 0xFFFF");
+        exec(itype(6'b001010, 5'd0, 5'd26, 16'hFFFF), 32'd0,        "slti $26, $0, -1");
+
+        $display("");
+        $display("=== an instruction that is not one of the eleven ===");
+        // nor and lui: $26 has to keep the value it gets here.
+        exec(itype(6'b001000, 5'd0, 5'd26, 16'd77), 32'd77, "addi $26, $0, 77");
+        skip(rtype(5'd1, 5'd2, 5'd26, 6'b100111));
+        skip(itype(6'b001111, 5'd0, 5'd26, 16'h1234));
+        exec(itype(6'b001000, 5'd26, 5'd27, 16'd0), 32'd77, "addi $27, $26, 0 (still 77)");
 
         $display("");
         $display("========================================");

@@ -5,7 +5,8 @@
 // Every case is compared against Verilog's own multiply, so the check is
 // against a reference rather than against numbers typed in by hand.
 // Directed corners first, then random vectors, then the handshake rules:
-// start is ignored while busy, done is one cycle and not a level.
+// start is ignored while busy (also in the last cycle, with done), done is
+// one cycle and not a level, and a reset stops the work.
 //
 //   iverilog -g2012 -o tb.vvp rtl/*.v tb/tb_seq_multiplier.v
 //   vvp tb.vvp
@@ -55,6 +56,8 @@ module tb_seq_multiplier;
             start = 1'b1;
             @(negedge clk);
             start = 1'b0;
+            a = 'x;                      // only valid together with start
+            b = 'x;
 
             guard = 0;
             while (done !== 1'b1 && guard < 4*N + 40) begin
@@ -129,6 +132,8 @@ module tb_seq_multiplier;
         $display("=== handshake ===");
         check_start_ignored_while_busy();
         check_done_is_a_pulse();
+        check_start_ignored_with_done();
+        check_reset_while_busy();
 
         $display("");
         $display("========================================");
@@ -211,6 +216,55 @@ module tb_seq_multiplier;
                 passes = passes + 1;
             end else begin
                 $display("FAIL  done was high for %0d cycles, expected 1", high_cycles);
+                fails = fails + 1;
+            end
+        end
+    endtask
+
+    // busy is still high in the cycle that shows done.
+    task check_start_ignored_with_done;
+        begin
+            wait (busy == 1'b0);
+            @(negedge clk);
+            a = 32'd12;
+            b = 32'd34;
+            start = 1'b1;
+            @(negedge clk);
+            start = 1'b0;
+            while (done !== 1'b1) @(negedge clk);
+            a = 32'd1;
+            b = 32'd1;
+            start = 1'b1;
+            @(negedge clk);
+            start = 1'b0;
+            if (busy === 1'b0 && product === 64'd408) begin
+                $display("  start together with done is ignored     ok");
+                passes = passes + 1;
+            end else begin
+                $display("FAIL  a start pulse with done was accepted");
+                fails = fails + 1;
+            end
+            wait (busy == 1'b0);
+        end
+    endtask
+
+    task check_reset_while_busy;
+        begin
+            @(negedge clk);
+            a = 32'd55;
+            b = 32'd66;
+            start = 1'b1;
+            @(negedge clk);
+            start = 1'b0;
+            repeat (10) @(negedge clk);
+            rst = 1'b1;
+            @(negedge clk);
+            rst = 1'b0;
+            if (busy === 1'b0 && done === 1'b0) begin
+                $display("  a reset stops the work                  ok");
+                passes = passes + 1;
+            end else begin
+                $display("FAIL  still busy after a reset");
                 fails = fails + 1;
             end
         end

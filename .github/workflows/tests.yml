@@ -1,0 +1,58 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The proofs and the FPGA numbers were made with this version.
+  OSS_CAD_SUITE: "2026-12-26"
+  MARS_URL: https://github.com/dpetersanderson/MARS/releases/download/v.4.5.1/Mars4_5.jar
+  MARS_SHA256: ac340b676ba2b62246b9df77e62f81ad4447bcfd329ab539716bcd09950b7096
+
+jobs:
+  tests-and-proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          version: ${{ env.OSS_CAD_SUITE }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Get MARS
+        run: |
+          curl -fsSL -o Mars4_5.jar "$MARS_URL"
+          echo "$MARS_SHA256  Mars4_5.jar" | sha256sum -c
+      - name: Every test and every proof
+        run: python3 run_all_tests.py --all
+      - name: The FPGA script still works
+        run: python3 fpga/measure.py --seeds 1 adder multiplier
+
+  planted-mistakes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          version: ${{ env.OSS_CAD_SUITE }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Get MARS
+        run: |
+          curl -fsSL -o Mars4_5.jar "$MARS_URL"
+          echo "$MARS_SHA256  Mars4_5.jar" | sha256sum -c
+      - name: The proofs have to notice every one of them
+        run: python3 proofs/mistakes.py --mars Mars4_5.jar

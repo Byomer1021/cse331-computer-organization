@@ -10,6 +10,9 @@
 __pycache__/
 *.py[cod]
 
+# Copies that proofs/mistakes.py plants its mistakes in
+proofs/planted*/
+
 # Tools that are not redistributed
 Mars4_5.jar
 oss-cad-suite/

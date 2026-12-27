@@ -47,7 +47,8 @@ ITYPE = {
     "addi": 0x08, "addiu": 0x09, "slti": 0x0A, "sltiu": 0x0B,
     "andi": 0x0C, "ori": 0x0D, "xori": 0x0E,
 }
-MEM = {"lw": 0x23, "sw": 0x2B}
+MEM = {"lw": 0x23, "lh": 0x21, "lhu": 0x25, "lb": 0x20, "lbu": 0x24,
+       "sw": 0x2B, "sh": 0x29, "sb": 0x28}
 BRANCH2 = {"beq": 0x04, "bne": 0x05}                 # compare rs with rt
 BRANCH1 = {"blez": 0x06, "bgtz": 0x07}               # compare rs with zero
 REGIMM = {"bltz": 0x00, "bgez": 0x01}                # opcode 1, rt selects
@@ -256,6 +257,11 @@ def encode(mnem, ops, pc, labels):
         else:
             word = int(ops[0], 0) >> 2
         return encode_j(JUMPS[mnem], word)
+
+    if mnem == "syscall":
+        if ops:
+            raise AsmError("expected no operands")
+        return 0x0000000C
 
     if mnem == "jr":
         if len(ops) != 1:
